@@ -116,14 +116,22 @@ p.sec-sub{ margin:0 0 20px; color:var(--ink2); font-size:15.5px; }
 .ass-ed-multi label{ flex:1 1 110px; display:grid; gap:5px; min-width:0; }
 .ass-ed-multi label small{ font:700 10.5px/1 var(--sans); letter-spacing:.12em; text-transform:uppercase; color:#E6BE62; }
 .ass-ed-multi button{ flex:0 0 auto; }
+/* 06/12/2026 (Jadiel): no celular a página não pode correr para o lado. A tabela da economia
+   cabe na tela (quebra o texto nas células) e as luzes de fundo não aumentam a largura */
+html, body{ overflow-x:clip; }
+@media (max-width:699px){
+  .vgx-t{ width:100% !important; max-width:100% !important; table-layout:fixed; font-size:12.5px; }
+  .vgx-t th, .vgx-t td{ white-space:normal !important; overflow-wrap:break-word; word-break:normal; padding-left:6px !important; padding-right:6px !important; }
+}
 /* 06/12/2026 (Jadiel): no computador e no tablet, o sobrenome numa linha só e os botões
    "Resumo VEM em PDF" e "Minhas viagens" lado a lado, em duas colunas */
 @media (min-width:700px){
   .p-sob .cod, .p-locs .p-loc .cod{ white-space:nowrap !important; overflow-wrap:normal !important; word-break:normal !important; padding-right:44px; }
   .p-docs{ grid-template-columns:repeat(2, minmax(0, 1fr)) !important; }
   .p-docs > :only-child{ grid-column:1 / -1; }
-  .p-locs .p-loc.p-sob{ container-type:inline-size; }
-  .p-locs .p-loc.p-sob .cod{ font-size:clamp(12px, calc((100cqi - 70px) / (var(--n, 12) * 0.68)), 26px) !important; }
+  /* localizador e sobrenome com a MESMA letra: o tamanho sai do nome mais comprido (--n, na caixa .p-locs) */
+  .p-locs .p-loc{ container-type:inline-size; }
+  html body .p-locs .p-loc .cod{ font-size:clamp(12px, calc((100cqi - 70px) / (var(--n, 12) * 0.68)), 26px) !important; letter-spacing:.06em !important; }
 }
 .qm{ display:none; } @media (max-width:600px){ .qm{ display:inline; } .vgx-q{ display:block; } }
 .abas{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; width:100%; padding:0; background:none; border:0; border-radius:0; margin:36px 0 16px; }
@@ -575,7 +583,7 @@ p.sec-sub.centro{ text-align:center; margin-left:auto; margin-right:auto; }
     function sobreDe(g){ if (g.sobreRes) return semAc(g.sobreRes); var ix = g.paxIdx && g.paxIdx.length ? g.paxIdx : V.pax.map(function(_, k){ return k; }), r = ''; ix.some(function(k){ var p = V.pax[k]; if (!p) return false; var w = String(p.nome || '').trim().split(/\s+/); if (w.length < 2) return false; r = w.slice(w.length >= 4 ? 2 : 1).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase(); return true; }); return r; }
     function sobreHTML(g){ var sn = sobreDe(g); if (!sn) return '';
       /* 29/11/2026: o sobrenome inteiro do primeiro passageiro do trecho (com 4 nomes ou mais, os 2 primeiros são o nome: Rodrigo Antonio Nardoni Gonçales = NARDONI GONCALES); se a VEM informou "Sobrenome na reserva", vale ele */
-      return '<div class="p-loc p-sob"><div><small>Sobrenome</small><span class="cod" style="--n:' + sn.length + '">' + esc(sn) + '</span></div><button type="button" data-copiar="' + esc(sn) + '">' + ic('copiar') + 'Copiar</button></div>'; }
+      return '<div class="p-loc p-sob"><div><small>Sobrenome</small><span class="cod">' + esc(sn) + '</span></div><button type="button" data-copiar="' + esc(sn) + '">' + ic('copiar') + 'Copiar</button></div>'; }
     /* 29/11/2026: botão para o cliente administrar a reserva no site da companhia (Minhas viagens), abaixo do sobrenome */
     /* 06/12/2026 (Jadiel): o botão "Minhas viagens" é padrão para TODA companhia, não só Copa, American e Avianca.
        LATAM, GOL, Azul, TAP, Iberia e Qatar: páginas oficiais de "Minhas viagens" conferidas no navegador em 06/12, 23h (LATAM pede
@@ -632,7 +640,7 @@ p.sec-sub.centro{ text-align:center; margin-left:auto; margin-right:auto; }
         + '<div class="p-c"><small>Classe</small><b>' + esc(g.cabine || V.cabine) + '</b></div>'
         + '<div class="p-c"><small>Voo' + (g.voos.indexOf(',') > -1 ? 's' : '') + '</small><b>' + esc(g.voos) + '</b></div></div>'
         + '<div class="p-pax"><small>Passageiro' + (V.pax.length > 1 ? 's' : '') + '</small><div class="pax-l">' + paxHTML(g) + '</div></div>'
-        + '<div class="p-locs"><div class="p-loc"><div><small>Localizador' + (outraEmissora(g) ? ' · reserva na ' + esc(g.emissor) : '') + '</small><span class="cod' + ((g.loc || V.loc.length === 1 && !V.legs.some(function(x){ return x.loc; }) && V.loc[0]) ? '' : ' cod-falta') + '">' + esc(g.loc || (V.loc.length === 1 && !V.legs.some(function(x){ return x.loc; }) ? V.loc[0] : '') || 'a confirmar') + '</span></div><button type="button" data-copiar="' + esc(g.loc || (V.loc.length === 1 && !V.legs.some(function(x){ return x.loc; }) ? V.loc[0] : '') || '') + '">' + ic('copiar') + 'Copiar</button></div>'
+        + '<div class="p-locs" style="--n:' + Math.max(8, (sobreDe(g) || '').length, String(g.loc || '').length) + '"><div class="p-loc"><div><small>Localizador' + (outraEmissora(g) ? ' · reserva na ' + esc(g.emissor) : '') + '</small><span class="cod' + ((g.loc || V.loc.length === 1 && !V.legs.some(function(x){ return x.loc; }) && V.loc[0]) ? '' : ' cod-falta') + '">' + esc(g.loc || (V.loc.length === 1 && !V.legs.some(function(x){ return x.loc; }) ? V.loc[0] : '') || 'a confirmar') + '</span></div><button type="button" data-copiar="' + esc(g.loc || (V.loc.length === 1 && !V.legs.some(function(x){ return x.loc; }) ? V.loc[0] : '') || '') + '">' + ic('copiar') + 'Copiar</button></div>'
         + locCiaHTML(g) + sobreHTML(g) + '</div><div class="p-docs">' + (V.pdf && V.pdf.arq ? '<button type="button" class="p-doc ouro" data-pdf-cia>' + ic('doc') + '<span><b>Bilhete da companhia</b><small>PDF oficial da emissão</small></span></button>' : '')
         + '<button type="button" class="p-doc" data-pdf-vem>' + ic('bilhete') + '<span><b>Resumo VEM em PDF</b><small>Para guardar ou imprimir</small></span></button>' + gerirHTML(g) + '</div>'
         + '<p class="p-nota"><span class="p-nota-ic">' + ic('cartao') + '</span><span>Aqui está o resumo da sua viagem. O cartão de embarque é emitido pela companhia aérea, no check-in.</span></p>';
